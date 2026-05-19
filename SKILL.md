@@ -1,6 +1,6 @@
 ---
 name: solfege-video
-description: "简谱视频生成：完整工作流包括从 MuseScore 网站下载乐谱（Tampermonkey + dl-librescore）、MIDI 转 MusicXML，以及自动生成手机竖版 MP4（1080×1920）或横版 MP4（1920×1080）。动态简谱高亮 + FluidSynth 钢琴音色，严格音画同步。触发场景：「把谱子做成视频」「MusicXML 转视频」「MIDI 转 MusicXML」「MuseScore 下载」「生成视唱视频」「做节奏练习视频」「横版视频」。支持 macOS 和 Windows。"
+description: "简谱视频生成：完整工作流包括从 MuseScore.com 网站下载 MIDI（需 Tampermonkey + dl-librescore）→ MIDI 转 MusicXML → 自动生成手机竖版 MP4（1080×1920）或横版 MP4（1920×1080）。动态简谱高亮 + FluidSynth 钢琴音色，严格音画同步。触发场景：「把谱子做成视频」「MusicXML 转视频」「MIDI 转 MusicXML」「MuseScore 下载」「生成视唱视频」「做节奏练习视频」「横版视频」。支持 macOS 和 Windows。"
 ---
 
 # Solfege Video Generator — 简谱练习视频生成
@@ -15,44 +15,94 @@ description: "简谱视频生成：完整工作流包括从 MuseScore 网站下�
 
 ---
 
-## 使用场景
+## 🚦 主动引导（Agent 必须首先执行此节）
 
-| 场景 | 流程 |
-|---|---|
-| MuseScore 网站下载 MusicXML → 生成视频 | **流程 A（推荐）** |
-| 已有 MusicXML 文件 → 生成视频 | **流程 A** |
-| 只有 MIDI 文件 → 先转 MusicXML → 生成视频 | **流程 D + 流程 A** |
-| 手写文字简谱 → 视唱/节奏练习视频 | **流程 B** |
+> **每次收到视频生成相关请求，先执行 Step 0，再调用任何命令。**
+
+### Step 0：确认来源，按路径引导
+
+收到「生成视频」「把谱子做成 MP4」等请求后，**先问**：
+
+> 「你的乐谱文件从哪里来？
+> 1. MuseScore.com 网站（需安装插件辅助下载）
+> 2. 已有本地 MusicXML 文件（可直接生成视频）
+> 3. 已有本地 MIDI 文件（先转 MusicXML，再生成视频）
+> 4. 直接输入文字简谱（不需要文件）
+> 请回复 1/2/3/4，或直接把文件路径告诉我。」
 
 ---
 
-## 前置准备：从 MuseScore 下载乐谱
+### 来源 1：MuseScore.com（按顺序引导，不要跳步）
 
-> 已有 MusicXML 文件则跳过此步骤。
+> ⚠️ **重要事实**：MuseScore.com 通过 dl-librescore 只能下载 **MIDI**，无法下载 MusicXML。  
+> 下载后必须先用**流程 D**转换成 MusicXML，再生成视频。
 
-### 安装 Tampermonkey + dl-librescore
+**Step 1-A：确认 Chrome/Edge 已安装**
 
-1. **安装 Chrome 浏览器**（若未安装）
-   - 下载：https://www.google.com/chrome/
-   - ⚠️ 必须用 Chrome/Edge/Firefox，Safari 不支持 Tampermonkey
+问用户：「你有没有安装 Chrome 或 Edge 浏览器？（Safari 不支持）」
 
-2. **安装 Tampermonkey 扩展**
-   - Chrome：https://chromewebstore.google.com/detail/dhdgffkkebhmkfjojejmpbldmpobfkfo
-   - Edge：https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd
-   - Firefox：https://addons.mozilla.org/en-US/firefox/addon/tampermonkey/
-   - 安装后点击 Chrome 右上角拼图图标 → 固定 Tampermonkey
+- 没有 Chrome → 引导下载：https://www.google.com/chrome/
+- 没有 Edge → 引导下载：https://www.microsoft.com/edge
 
-3. **安装 dl-librescore 脚本**
-   - 访问：https://github.com/LibreScore/dl-librescore
-   - 点击页面 README 里的安装按钮（Tampermonkey 会自动弹出确认框）
-   - 或直接访问：`https://github.com/LibreScore/dl-librescore/releases/latest/download/dl-librescore.user.js`
-   - 点击「安装」完成
+**Step 1-B：确认 Tampermonkey 已安装**
 
-4. **下载 MusicXML**
-   - 打开任意 MuseScore 曲谱页（如 https://musescore.com/scores/xxxxxx）
-   - 页面上会出现 **DL** 下载按钮
-   - 选择 **MusicXML** 格式下载（推荐；比 MIDI 更准确）
-   - 如果只有 MIDI 格式，下载后走**流程 D**转换
+问用户：「在 Chrome 地址栏右边的工具栏，有没有看到一个**猴子图标（🐵）**？」
+
+- 没有 → 引导安装：
+  - Chrome：https://chromewebstore.google.com/detail/dhdgffkkebhmkfjojejmpbldmpobfkfo
+  - Edge：https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd
+  - Firefox：https://addons.mozilla.org/en-US/firefox/addon/tampermonkey/
+  - 操作：打开链接 → 点「添加到 Chrome」→ 点「添加扩展程序」→ 完成后工具栏出现猴子图标
+
+**Step 1-C：确认 dl-librescore 已安装**
+
+问用户：「打开这个测试页面，页面上有没有出现 **DL** 按钮？  
+👉 https://musescore.com/official_scores/5468453」
+
+- 没有 DL 按钮 → 引导安装 dl-librescore：
+  1. 在 Chrome 地址栏粘贴：`https://github.com/LibreScore/dl-librescore/releases/latest/download/dl-librescore.user.js`
+  2. 按 Enter → Tampermonkey 弹出安装确认框
+  3. 点「安装」→ 刷新 MuseScore 页面 → 应看到 DL 按钮
+  - 若没弹出 → 点 Tampermonkey 图标 → 检查是否启用
+
+**Step 1-D：下载 MIDI**
+
+告知用户操作步骤：
+1. 打开要下载的 MuseScore.com 曲谱页（如 https://musescore.com/scores/xxxxxx）
+2. 点击页面上出现的 **DL** 按钮
+3. 选择 **MIDI** 格式（⚠️ 不要选 PDF/MP3，注意：没有 MusicXML 选项）
+4. 记下文件保存路径，告诉我
+
+**Step 1-E：MIDI → MusicXML（必须步骤）**
+
+拿到 MIDI 路径后，执行**流程 D**转换，再用**流程 A**生成视频。
+
+---
+
+### 来源 2：本地 MusicXML
+
+直接进入**流程 A**生成视频，无需任何插件。
+
+### 来源 3：本地 MIDI
+
+执行**流程 D**（MIDI → MusicXML），再进入**流程 A**。
+
+### 来源 4：文字简谱
+
+直接进入**流程 B**，无需文件。
+
+---
+
+## 使用场景（速查表）
+
+| 来源 | 路径 | 需要 Tampermonkey？ |
+|---|---|---|
+| MuseScore.com 网站 | 流程 D（MIDI→MusicXML）→ 流程 A | ✅ 必须 |
+| 已有 MusicXML 文件 | 流程 A | ❌ 不需要 |
+| 已有 MIDI 文件 | 流程 D → 流程 A | ❌ 不需要 |
+| 文字简谱 | 流程 B | ❌ 不需要 |
+
+---
 
 ---
 
